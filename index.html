@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineVerse 3D — Premium Cinema Ticket Booking</title>
+  <meta name="description" content="Book movie tickets in 3D with interactive 3D hero posters, tilted cinema seating, and holographic digital passes." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient cinema glow backdrop + 3D Particle Canvas -->
+  <div class="ambient-bg" aria-hidden="true">
+    <canvas id="cinema3DCanvas" class="cinema-3d-canvas"></canvas>
+    <div class="ambient-orb orb-crimson"></div>
+    <div class="ambient-orb orb-gold"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#home" class="brand" data-nav="home">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="4" width="24" height="20" rx="5" fill="#E50914" />
+            <path d="M11 9.5L19.5 14L11 18.5V9.5Z" fill="#FFFFFF" />
+            <circle cx="22.5" cy="7.5" r="2" fill="#FFFFFF" />
+          </svg>
+        </span>
+        <span class="brand-text">CINE<span class="brand-accent">VERSE</span> <span class="brand-tag">3D</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#now-showing" class="nav-link active" data-scroll="now-showing">Now Showing</a>
+        <a href="#coming-soon" class="nav-link" data-scroll="coming-soon">Coming Soon</a>
+        <button class="nav-link nav-btn" id="openShowreelBtn" type="button">
+          <span class="video-live-dot" aria-hidden="true"></span>
+          3D Video Reel
+        </button>
+        <button class="nav-link nav-btn" id="openMyPassesBtn" type="button">
+          My Passes <span class="badge-count" id="passesCount">0</span>
+        </button>
+      </nav>
+
+      <div class="nav-controls">
+        <button type="button" class="wallet-pill" id="openWalletBtn" title="Manage CinePay Money">
+          <span class="wallet-label">MONEY</span>
+          <strong id="walletBalanceDisplay">₹5,000</strong>
+          <span class="wallet-plus">+</span>
+        </button>
+
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input type="search" id="searchInput" placeholder="Search movies, genres..." aria-label="Search movies" />
+        </div>
+
+        <div class="city-picker">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <select id="citySelect" aria-label="Select City">
+            <option value="Mumbai">Mumbai</option>
+            <option value="Delhi NCR">Delhi NCR</option>
+            <option value="Bengaluru">Bengaluru</option>
+            <option value="Hyderabad">Hyderabad</option>
+            <option value="Chennai">Chennai</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. HERO SECTION: 3D Floating Poster Carousel -->
+    <section class="hero-section" id="home">
+      <div class="hero-backlight" id="heroBacklight" aria-hidden="true"></div>
+      <div class="container hero-layout">
+        <div class="hero-info">
+          <div class="hero-eyebrow">
+            <span class="pulse-dot"></span>
+            <span id="heroEyebrowText">NOW SHOWING IN IMAX 3D • DECEMBER 2026</span>
+          </div>
+          <h1 class="hero-title" id="heroTitle">Ramayana: Rise of a Legend</h1>
+          <p class="hero-tagline" id="heroTagline">The immortal epic reborn for the IMAX 3D era.</p>
+
+          <div class="hero-meta" id="heroMeta">
+            <span class="rating-pill"><span class="star">★</span> <strong id="heroRating">9.4</strong>/10</span>
+            <span class="meta-pill" id="heroDuration">2h 58m</span>
+            <span class="meta-pill" id="heroLang">Hindi / Pan-India</span>
+            <span class="meta-pill format-gold" id="heroFormat">IMAX 3D</span>
+          </div>
+
+          <p class="hero-synopsis" id="heroSynopsis"></p>
+          <p class="hero-cast-line" id="heroCastLine"></p>
+
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary btn-glow" id="heroBookBtn">
+              <span>Book Tickets</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </button>
+            <button type="button" class="btn btn-secondary" id="heroTrailerBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span>3D Video Trailer</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="heroDetailsBtn">Movie Details</button>
+          </div>
+
+          <div class="carousel-controls">
+            <button type="button" class="icon-btn" id="heroPrevBtn" aria-label="Previous featured movie">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <div class="carousel-dots" id="heroDots" role="tablist" aria-label="Featured movies"></div>
+            <button type="button" class="icon-btn" id="heroNextBtn" aria-label="Next featured movie">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Carousel Stage with mouse-tilt physics -->
+        <div class="hero-stage-wrap" id="heroStageWrap">
+          <div class="hero-stage" id="heroStage" aria-label="3D featured movie carousel">
+            <!-- Carousel cards injected via JS -->
+          </div>
+          <div class="stage-floor-glow" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTERS BAR -->
+    <section class="filters-section" aria-label="Movie filters">
+      <div class="container filters-bar">
+        <div class="filter-group">
+          <span class="filter-label">Language</span>
+          <div class="pill-row" id="languageFilters">
+            <button type="button" class="filter-pill active" data-lang="All">All</button>
+            <button type="button" class="filter-pill" data-lang="Hindi">Hindi</button>
+            <button type="button" class="filter-pill" data-lang="English">English</button>
+            <button type="button" class="filter-pill" data-lang="Tamil">Tamil</button>
+            <button type="button" class="filter-pill" data-lang="Pan-India">Pan-India</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Format</span>
+          <div class="pill-row" id="formatFilters">
+            <button type="button" class="filter-pill active" data-format="All">All Formats</button>
+            <button type="button" class="filter-pill" data-format="2D">2D</button>
+            <button type="button" class="filter-pill" data-format="3D">3D</button>
+            <button type="button" class="filter-pill" data-format="IMAX">IMAX</button>
+            <button type="button" class="filter-pill" data-format="IMAX 3D">IMAX 3D</button>
+            <button type="button" class="filter-pill" data-format="4DX">4DX</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOW SHOWING GRID -->
+    <section class="catalog-section" id="now-showing">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">IN CINEMAS NEAR YOU • <span id="activeCityLabel">MUMBAI</span></span>
+            <h2 class="section-title">Now Showing</h2>
+          </div>
+          <span class="result-count" id="nowShowingCount">6 Films</span>
+        </div>
+
+        <div class="movie-grid" id="nowShowingGrid">
+          <!-- 3D Tilt Movie Cards injected via JS -->
+        </div>
+
+        <div class="empty-state hidden" id="emptyFilterState">
+          <p>No movies match the selected language, format, or search query.</p>
+          <button type="button" class="btn btn-secondary" id="resetFiltersBtn">Reset Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMING SOON (DECEMBER 2026) -->
+    <section class="catalog-section coming-soon-section" id="coming-soon">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">RELEASING DECEMBER 2026</span>
+            <h2 class="section-title">Coming Soon</h2>
+          </div>
+          <span class="result-count">3 Blockbusters</span>
+        </div>
+
+        <div class="movie-grid coming-soon-grid" id="comingSoonGrid">
+          <!-- 3D Tilt Coming Soon Cards injected via JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 2. MOVIE DETAILS MODAL -->
+  <div class="modal-backdrop hidden" id="movieModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog movie-modal-card">
+      <button type="button" class="modal-close" id="closeMovieModal" aria-label="Close modal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="movie-modal-body">
+        <div class="modal-poster-wrap">
+          <div class="tilt-card modal-poster-tilt" id="modalPosterTilt">
+            <img id="modalPosterImg" src="" alt="" />
+            <div class="card-glare"></div>
+          </div>
+        </div>
+
+        <div class="modal-details-col">
+          <div class="modal-badges" id="modalBadges"></div>
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <p class="modal-tagline" id="modalTagline"></p>
+
+          <div class="modal-stats">
+            <div class="stat-box">
+              <span class="stat-label">Rating</span>
+              <span class="stat-value gold" id="modalRating">★ 9.4</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Duration</span>
+              <span class="stat-value" id="modalDuration">2h 58m</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Certificate</span>
+              <span class="stat-value" id="modalCert">UA 13+</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Release</span>
+              <span class="stat-value" id="modalRelease">Now Showing</span>
+            </div>
+          </div>
+
+          <p class="modal-synopsis" id="modalSynopsis"></p>
+
+          <div class="modal-credits">
+            <div><span class="credit-label">Director</span><span class="credit-value" id="modalDirector"></span></div>
+            <div><span class="credit-label">Cast</span><span class="credit-value" id="modalCast"></span></div>
+          </div>
+
+          <div class="modal-selectors" id="modalFormatPickerWrap">
+            <span class="selector-title">Select Experience Format</span>
+            <div class="pill-row" id="modalFormatPills"></div>
+          </div>
+
+          <div class="modal-footer-actions">
+            <button type="button" class="btn btn-primary btn-glow btn-lg" id="modalSelectSeatsBtn">
+              Select Seats
+            </button>
+            <button type="button" class="btn btn-secondary btn-lg" id="modalWatchTrailerBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <span>3D Video</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. SEAT SELECTION OVERLAY (3D Perspective Theater Map) -->
+  <section class="booking-overlay hidden" id="seatOverlay" aria-label="Seat selection">
+    <div class="booking-header">
+      <div class="container booking-header-inner">
+        <button type="button" class="btn btn-ghost back-btn" id="backFromSeatsBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>Back</span>
+        </button>
+
+        <div class="booking-movie-summary">
+          <h2 id="seatMovieTitle">Ramayana: Rise of a Legend</h2>
+          <p id="seatMovieMeta">IMAX 3D • Hindi • Mumbai</p>
+        </div>
+
+        <div class="view-toggle">
+          <button type="button" class="toggle-chip active" id="tilt3DBtn">3D Perspective</button>
+          <button type="button" class="toggle-chip" id="topViewBtn">Flat View</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container booking-controls-panel">
+      <div class="schedule-row">
+        <div class="date-strip" id="datePills"></div>
+        <div class="language-select-inline">
+          <label for="bookingLangSelect">Audio:</label>
+          <select id="bookingLangSelect"></select>
+        </div>
+      </div>
+
+      <div class="theaters-strip" id="theaterShowtimes"></div>
+    </div>
+
+    <!-- 3D Tilted Cinema Hall -->
+    <div class="container theater-wrapper">
+      <div class="seat-legend">
+        <span class="legend-item"><span class="seat-sample available"></span> Available</span>
+        <span class="legend-item"><span class="seat-sample vip"></span> VIP Gold</span>
+        <span class="legend-item"><span class="seat-sample selected"></span> Selected</span>
+        <span class="legend-item"><span class="seat-sample booked"></span> Booked</span>
+      </div>
+
+      <div class="theater-stage" id="theaterStage">
+        <div class="theater-3d-plane" id="theater3DPlane">
+          <!-- Glowing curved cinema screen -->
+          <div class="cinema-screen-wrap">
+            <div class="cinema-screen">
+              <span>ALL EYES THIS WAY • SCREEN</span>
+            </div>
+            <div class="screen-light-cone" aria-hidden="true"></div>
+          </div>
+
+          <!-- Seat rows rendered dynamically -->
+          <div class="seat-map" id="seatMap" role="grid" aria-label="Theater seating map"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Bottom Booking Bar -->
+    <div class="sticky-booking-bar">
+      <div class="container sticky-bar-inner">
+        <div class="selected-seats-info">
+          <span class="bar-label">Selected Seats (<span id="selectedCountLabel">0</span>/8)</span>
+          <div class="selected-seats-list" id="selectedSeatsList">
+            <span class="placeholder-text">Tap available seats on the 3D map</span>
+          </div>
+        </div>
+
+        <div class="checkout-summary">
+          <div class="price-block">
+            <span class="bar-label">Total Payable</span>
+            <strong class="total-price" id="totalPriceDisplay">₹0</strong>
+          </div>
+          <button type="button" class="btn btn-primary btn-glow btn-lg" id="confirmBookingBtn" disabled>
+            Proceed to Pay
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CONFIRMATION TICKET MODAL (3D Flippable Holographic Digital Pass) -->
+  <div class="modal-backdrop hidden" id="ticketModal" role="dialog" aria-modal="true" aria-labelledby="ticketConfirmHeading">
+    <div class="ticket-modal-container">
+      <div class="ticket-modal-top">
+        <div>
+          <span class="confirm-badge">✓ BOOKING CONFIRMED</span>
+          <h2 id="ticketConfirmHeading">Your 3D Digital Cinema Pass</h2>
+          <p class="ticket-hint">Move cursor to tilt • Click ticket or "Flip Pass" to reveal QR code</p>
+        </div>
+        <button type="button" class="modal-close" id="closeTicketModal" aria-label="Close ticket pass">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3D Tilt + Flip Card -->
+      <div class="ticket-3d-scene" id="ticket3DScene">
+        <div class="ticket-3d-tilt" id="ticket3DTilt">
+          <div class="ticket-card-inner" id="ticketCardInner">
+            <!-- FRONT FACE -->
+            <div class="ticket-face ticket-front">
+              <div class="holo-shimmer" aria-hidden="true"></div>
+              <div class="ticket-front-top">
+                <div class="ticket-poster-mini">
+                  <img id="passPoster" src="" alt="" />
+                </div>
+                <div class="ticket-main-info">
+                  <div class="ticket-brand-row">
+                    <span class="ticket-brand">CINEVERSE 3D</span>
+                    <span class="ticket-format-tag" id="passFormat">IMAX 3D</span>
+                  </div>
+                  <h3 class="ticket-movie-title" id="passTitle">Ramayana: Rise of a Legend</h3>
+                  <p class="ticket-lang" id="passLang">Hindi • UA 13+</p>
+                  <div class="ticket-venue">
+                    <strong id="passTheater">PVR ICON: Phoenix Palladium</strong>
+                    <span id="passAudi">Mumbai • Audi 1 • Laser IMAX</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ticket-perforation" aria-hidden="true">
+                <span class="notch notch-left"></span>
+                <span class="dash-line"></span>
+                <span class="notch notch-right"></span>
+              </div>
+
+              <div class="ticket-front-bottom">
+                <div class="ticket-detail-grid">
+                  <div>
+                    <span class="td-label">DATE</span>
+                    <strong class="td-val" id="passDate">Sun, 13 Dec</strong>
+                  </div>
+                  <div>
+                    <span class="td-label">SHOWTIME</span>
+                    <strong class="td-val" id="passTime">05:30 PM</strong>
+                  </div>
+                  <div>
+                    <span class="td-label">SEATS</span>
+                    <strong class="td-val gold" id="passSeats">D5, D6</strong>
+                  </div>
+                  <div>
+                    <span class="td-label">PAID</span>
+                    <strong class="td-val" id="passTotal">₹1,040</strong>
+                  </div>
+                </div>
+
+                <div class="ticket-id-strip">
+                  <span class="booking-id-label">BOOKING ID: <strong id="passBookingId">CV-2026-8492</strong> • <strong id="passPayMode">UPI</strong></span>
+                  <span class="flip-cue">Tap to Flip ↻</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- BACK FACE (QR CODE & ENTRY PASS) -->
+            <div class="ticket-face ticket-back">
+              <div class="holo-shimmer" aria-hidden="true"></div>
+              <div class="ticket-back-header">
+                <span class="ticket-brand">CINEVERSE ADMIT PASS</span>
+                <span class="ticket-format-tag" id="passBookingIdBack">CV-2026-8492</span>
+              </div>
+
+              <div class="qr-frame" id="passQrContainer" aria-label="Ticket QR Code"></div>
+
+              <p class="qr-caption">Scan this holographic pass at the cinema foyer kiosk 15 mins prior to showtime.</p>
+
+              <div class="ticket-back-meta">
+                <div><span>AUDI</span><strong id="passAudiBack">Audi 1</strong></div>
+                <div><span>SEATS</span><strong id="passSeatsBack">D5, D6</strong></div>
+                <div><span>SHOW</span><strong id="passTimeBack">05:30 PM</strong></div>
+              </div>
+
+              <div class="ticket-barcode" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticket-actions">
+        <button type="button" class="btn btn-secondary" id="flipPassBtn">
+          Flip Pass (QR)
+        </button>
+        <button type="button" class="btn btn-secondary" id="orbitPassBtn">
+          3D Orbit: Off
+        </button>
+        <button type="button" class="btn btn-secondary" id="downloadPassBtn">
+          Save Receipt
+        </button>
+        <button type="button" class="btn btn-primary btn-glow" id="bookAnotherBtn">
+          Book Another Movie
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED PASSES DRAWER MODAL -->
+  <div class="modal-backdrop hidden" id="passesDrawerModal" role="dialog" aria-modal="true" aria-labelledby="myPassesHeading">
+    <div class="modal-dialog passes-modal-card">
+      <button type="button" class="modal-close" id="closePassesDrawer" aria-label="Close my passes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+      <h2 id="myPassesHeading" class="passes-heading">Your Booked Cinema Passes</h2>
+      <div class="saved-passes-list" id="savedPassesList"></div>
+    </div>
+  </div>
+
+  <!-- 5. 3D MOTION VIDEO STUDIO MODAL (PLAY & EXPORT .WEBM) -->
+  <div class="modal-backdrop hidden" id="videoModal" role="dialog" aria-modal="true" aria-labelledby="videoStudioTitle">
+    <div class="modal-dialog video-modal-card">
+      <button type="button" class="modal-close" id="closeVideoModal" aria-label="Close 3D video studio">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="video-studio-header">
+        <div>
+          <span class="section-kicker">REAL-TIME 3D RENDER ENGINE • 1280×720 HD</span>
+          <h2 id="videoStudioTitle" class="video-studio-title">3D Motion Trailer Studio</h2>
+        </div>
+        <div class="view-toggle">
+          <button type="button" class="toggle-chip active" id="modeMovieBtn">Selected Movie</button>
+          <button type="button" class="toggle-chip" id="modeReelBtn">2026 Mega Showreel</button>
+        </div>
+      </div>
+
+      <div class="video-canvas-frame">
+        <canvas id="videoStudioCanvas" width="1280" height="720"></canvas>
+        <div class="recording-pill hidden" id="recordingIndicator">
+          <span class="rec-dot"></span> RENDERING VIDEO...
+        </div>
+      </div>
+
+      <div class="video-controls-bar">
+        <div class="video-transport">
+          <button type="button" class="icon-btn" id="videoPlayPauseBtn" aria-label="Play or pause video">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" id="videoPlayIcon">
+              <path d="M6 4h4v16H6zm8 0h4v16h-4z" />
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="videoRestartBtn" aria-label="Restart video">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+          <span class="video-timecode" id="videoTimecode">00:00 / 00:18</span>
+        </div>
+
+        <input type="range" id="videoScrubber" class="video-scrubber" min="0" max="1000" value="0" aria-label="Video timeline" />
+
+        <div class="video-export-actions">
+          <button type="button" class="btn btn-secondary" id="videoSoundBtn">Sound: Off</button>
+          <button type="button" class="btn btn-primary btn-glow" id="exportVideoBtn">
+            Make &amp; Download Video (.webm)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. PAYMENT & MONEY CHECKOUT MODAL (UPI / CARD / DEMAND DRAFT DD / WALLET) -->
+  <div class="modal-backdrop hidden" id="paymentModal" role="dialog" aria-modal="true" aria-labelledby="paymentHeading">
+    <div class="modal-dialog payment-modal-card">
+      <button type="button" class="modal-close" id="closePaymentModal" aria-label="Close payment checkout">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="payment-grid">
+        <!-- Left: Fare & Promo Breakdown -->
+        <div class="fare-summary-card">
+          <span class="section-kicker">MONEY &amp; FARE SUMMARY</span>
+          <h2 id="paymentHeading" class="payment-title">Complete Payment</h2>
+          <p class="payment-movie-sub" id="payMovieSummary"></p>
+
+          <div class="fare-rows">
+            <div class="fare-row">
+              <span>Tickets (<span id="paySeatsCount">0</span> Seats)</span>
+              <strong id="payBaseFare">₹0</strong>
+            </div>
+            <div class="fare-row">
+              <span>Convenience Fee</span>
+              <strong id="payConvFee">₹0</strong>
+            </div>
+            <div class="fare-row">
+              <span>GST (18% on Fee)</span>
+              <strong id="payGst">₹0</strong>
+            </div>
+            <div class="fare-row discount-row hidden" id="payDiscountRow">
+              <span>Promo Discount</span>
+              <strong id="payDiscountAmt">-₹0</strong>
+            </div>
+            <div class="fare-divider"></div>
+            <div class="fare-row fare-total-row">
+              <span>Total Payable</span>
+              <strong id="payFinalTotal">₹0</strong>
+            </div>
+          </div>
+
+          <div class="promo-box">
+            <input type="text" id="promoCodeInput" placeholder="Promo: CINE2026 or VIP100" aria-label="Promo code" />
+            <button type="button" class="btn btn-secondary" id="applyPromoBtn">Apply</button>
+          </div>
+          <p class="promo-hint" id="promoFeedback">Try <strong>CINE2026</strong> (10% off) or <strong>VIP100</strong> (₹100 off)</p>
+        </div>
+
+        <!-- Right: Payment Method & DD Form -->
+        <div class="payment-methods-col">
+          <span class="selector-title">Choose Payment Method</span>
+          <div class="pill-row payment-tabs" id="paymentMethodTabs">
+            <button type="button" class="filter-pill active" data-method="UPI">UPI</button>
+            <button type="button" class="filter-pill" data-method="Card">Card</button>
+            <button type="button" class="filter-pill" data-method="Demand Draft (DD)">Demand Draft (DD)</button>
+            <button type="button" class="filter-pill" data-method="CineWallet">CineWallet</button>
+          </div>
+
+          <div class="payment-panel" id="panelUPI">
+            <label class="field-label" for="upiIdInput">UPI ID / VPA</label>
+            <input type="text" id="upiIdInput" class="text-input" value="cineviewer@okicici" placeholder="name@upi" />
+            <p class="panel-note">Supports Google Pay, PhonePe, Paytm &amp; BHIM UPI.</p>
+          </div>
+
+          <div class="payment-panel hidden" id="panelCard">
+            <label class="field-label" for="cardNumberInput">Card Number</label>
+            <input type="text" id="cardNumberInput" class="text-input" value="4532 •••• •••• 8841" maxlength="19" />
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="cardExpiryInput">Expiry</label>
+                <input type="text" id="cardExpiryInput" class="text-input" value="08/29" maxlength="5" />
+              </div>
+              <div>
+                <label class="field-label" for="cardCvvInput">CVV</label>
+                <input type="password" id="cardCvvInput" class="text-input" value="412" maxlength="4" />
+              </div>
+            </div>
+          </div>
+
+          <div class="payment-panel hidden" id="panelDD">
+            <div class="two-col-fields">
+              <div>
+                <label class="field-label" for="ddNumberInput">Demand Draft (DD) No.</label>
+                <input type="text" id="ddNumberInput" class="text-input" value="DD-2026-481920" placeholder="6-digit DD No." />
+              </div>
+              <div>
+                <label class="field-label" for="ddDateInput">DD Issue Date</label>
+                <input type="date" id="ddDateInput" class="text-input" value="2026-12-13" />
+              </div>
+            </div>
+            <label class="field-label" for="ddBankInput">Issuing Bank Name</label>
+            <input type="text" id="ddBankInput" class="text-input" value="State Bank of India (SBI)" placeholder="Bank Name" />
+            <label class="field-label" for="ddPayableInput">Payable At</label>
+            <input type="text" id="ddPayableInput" class="text-input" value="CineVerse Multiplex Pvt. Ltd." />
+          </div>
+
+          <div class="payment-panel hidden" id="panelWallet">
+            <div class="wallet-checkout-box">
+              <div>
+                <span class="td-label">AVAILABLE MONEY BALANCE</span>
+                <strong class="wallet-big-amt" id="checkoutWalletBalance">₹5,000</strong>
+              </div>
+              <button type="button" class="btn btn-secondary" id="quickAddFromCheckoutBtn">+ Add Money</button>
+            </div>
+            <p class="panel-note" id="walletStatusNote">Instant 1-tap deduction from your CinePay Money balance.</p>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-glow btn-lg pay-submit-btn" id="completePaymentBtn">
+            Pay ₹0 &amp; Generate Pass
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. ADD MONEY / WALLET MODAL -->
+  <div class="modal-backdrop hidden" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletHeading">
+    <div class="modal-dialog wallet-modal-card">
+      <button type="button" class="modal-close" id="closeWalletModal" aria-label="Close wallet">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+
+      <span class="section-kicker">CINEPAY WALLET &amp; MONEY DEPOSIT</span>
+      <h2 id="walletHeading" class="payment-title">Add Money to CineVerse</h2>
+      <div class="wallet-balance-banner">
+        <span>Current Balance</span>
+        <strong id="modalWalletBalance">₹5,000</strong>
+      </div>
+
+      <span class="selector-title">Quick Add Amount</span>
+      <div class="pill-row quick-money-row" id="quickMoneyPills">
+        <button type="button" class="filter-pill" data-amt="500">+ ₹500</button>
+        <button type="button" class="filter-pill active" data-amt="1000">+ ₹1,000</button>
+        <button type="button" class="filter-pill" data-amt="2500">+ ₹2,500</button>
+        <button type="button" class="filter-pill" data-amt="5000">+ ₹5,000</button>
+      </div>
+
+      <div class="two-col-fields" style="margin-top: 14px;">
+        <div>
+          <label class="field-label" for="customMoneyInput">Amount (₹)</label>
+          <input type="number" id="customMoneyInput" class="text-input" value="1000" min="100" max="50000" />
+        </div>
+        <div>
+          <label class="field-label" for="depositModeSelect">Deposit Via</label>
+          <select id="depositModeSelect" class="text-input">
+            <option value="UPI">UPI Instant</option>
+            <option value="Demand Draft (DD)">Demand Draft (DD)</option>
+            <option value="NetBanking">NetBanking</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-glow btn-lg pay-submit-btn" id="confirmAddMoneyBtn">
+        Add Money Now
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong class="brand-text">CINE<span class="brand-accent">VERSE</span> <span class="brand-tag">3D</span></strong>
+        <p class="footer-note">Interactive 3D Cinema Experience • December 2026 Showtimes</p>
+      </div>
+      <p class="footer-copy">Built with CSS 3D Perspective, GPU Parallax &amp; Holographic Shimmer</p>
+    </div>
+  </footer>
+
+  <script src="movies.js"></script>
+  <script src="video-studio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
